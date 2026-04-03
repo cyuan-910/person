@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛博朋克计算器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a0f;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 动态背景 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background:
+                radial-gradient(ellipse at 20% 80%, rgba(184, 41, 221, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 245, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(255, 0, 255, 0.05) 0%, transparent 70%),
+                linear-gradient(180deg, #0a0a0f 0%, #1a0b2e 50%, #0d0d1a 100%);
+        }
+
+        /* 网格线背景 */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-image:
+                linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 500px;
+            transform-style: preserve-3d;
+        }
+
+        /* 扫描线效果 */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.1) 0px,
+                rgba(0, 0, 0, 0.1) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            opacity: 0.3;
+        }
+
+        /* 计算器容器 */
+        .calculator {
+            position: relative;
+            background: rgba(20, 20, 35, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow:
+                0 0 60px rgba(0, 245, 255, 0.2),
+                0 0 120px rgba(184, 41, 221, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            animation: containerGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes containerGlow {
+            0% {
+                box-shadow:
+                    0 0 60px rgba(0, 245, 255, 0.2),
+                    0 0 120px rgba(184, 41, 221, 0.1),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            }
+            100% {
+                box-shadow:
+                    0 0 80px rgba(0, 245, 255, 0.3),
+                    0 0 150px rgba(184, 41, 221, 0.15),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            }
+        }
+
+        /* 标题 */
+        .title {
+            text-align: center;
+            margin-bottom: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 8px;
+            color: #00f5ff;
+            text-shadow:
+                0 0 10px #00f5ff,
+                0 0 20px #00f5ff,
+                0 0 40px #00f5ff;
+            animation: titleFlicker 3s infinite;
+        }
+
+        @keyframes titleFlicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+            52% { opacity: 0.3; }
+            54% { opacity: 1; }
+        }
+
+        /* 显示屏 */
+        .display {
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+            box-shadow:
+                inset 0 0 30px rgba(0, 245, 255, 0.1),
+                0 0 20px rgba(0, 245, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 245, 255, 0.1), transparent);
+            animation: displayShine 5s infinite;
+        }
+
+        @keyframes displayShine {
+            0%, 90% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .display-text {
+            font-family: 'Orbitron', monospace;
+            font-size: 42px;
+            font-weight: 700;
+            color: #00f5ff;
+            text-align: right;
+            text-shadow:
+                0 0 10px #00f5ff,
+                0 0 20px #00f5ff,
+                0 0 40px rgba(0, 245, 255, 0.5);
+            letter-spacing: 4px;
+            min-height: 52px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            transition: all 0.3s ease;
+        }
+
+        .display-text.error {
+            color: #ff0055;
+            text-shadow:
+                0 0 10px #ff0055,
+                0 0 20px #ff0055;
+            animation: errorPulse 0.5s ease-in-out;
+        }
+
+        @keyframes errorPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* 按钮网格 */
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        /* 按钮基础样式 */
+        .btn {
+            width: 70px;
+            height: 70px;
+            border: none;
+            border-radius: 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(30, 30, 50, 0.8);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+            border-radius: 50%;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* 数字按钮 */
+        .btn-number {
+            color: #e0e0ff;
+            text-shadow: 0 0 10px rgba(224, 224, 255, 0.5);
+            box-shadow:
+                0 4px 15px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-number:hover {
+            transform: translateY(-3px);
+            background: rgba(50, 50, 80, 0.9);
+            box-shadow:
+                0 8px 25px rgba(0, 0, 0, 0.4),
+                0 0 30px rgba(0, 245, 255, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            border-color: rgba(0, 245, 255, 0.3);
+        }
+
+        .btn-number:active {
+            transform: translateY(0);
+            box-shadow:
+                0 2px 10px rgba(0, 0, 0, 0.3),
+                inset 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 运算符按钮 */
+        .btn-operator {
+            background: linear-gradient(135deg, rgba(184, 41, 221, 0.3), rgba(100, 20, 120, 0.5));
+            color: #ff00ff;
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            text-shadow:
+                0 0 10px #ff00ff,
+                0 0 20px rgba(255, 0, 255, 0.5);
+            box-shadow:
+                0 4px 15px rgba(184, 41, 221, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-operator:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, rgba(184, 41, 221, 0.5), rgba(100, 20, 120, 0.7));
+            box-shadow:
+                0 8px 30px rgba(255, 0, 255, 0.4),
+                0 0 40px rgba(255, 0, 255, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            text-shadow:
+                0 0 15px #ff00ff,
+                0 0 30px #ff00ff;
+        }
+
+        .btn-operator:active {
+            transform: translateY(0);
+        }
+
+        /* 清除按钮 */
+        .btn-clear {
+            background: linear-gradient(135deg, rgba(255, 0, 85, 0.3), rgba(150, 0, 50, 0.5));
+            color: #ff0055;
+            border: 1px solid rgba(255, 0, 85, 0.3);
+            text-shadow:
+                0 0 10px #ff0055,
+                0 0 20px rgba(255, 0, 85, 0.5);
+            box-shadow:
+                0 4px 15px rgba(255, 0, 85, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, rgba(255, 0, 85, 0.5), rgba(150, 0, 50, 0.7));
+            box-shadow:
+                0 8px 30px rgba(255, 0, 85, 0.4),
+                0 0 40px rgba(255, 0, 85, 0.3);
+            text-shadow:
+                0 0 15px #ff0055,
+                0 0 30px #ff0055;
+        }
+
+        /* 等号按钮 */
+        .btn-equal {
+            background: linear-gradient(135deg, rgba(0, 245, 255, 0.3), rgba(0, 150, 170, 0.5));
+            color: #00f5ff;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+            text-shadow:
+                0 0 10px #00f5ff,
+                0 0 20px rgba(0, 245, 255, 0.5);
+            box-shadow:
+                0 4px 15px rgba(0, 245, 255, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            grid-row: span 2;
+            height: 100%;
+        }
+
+        .btn-equal:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, rgba(0, 245, 255, 0.5), rgba(0, 150, 170, 0.7));
+            box-shadow:
+                0 8px 30px rgba(0, 245, 255, 0.4),
+                0 0 50px rgba(0, 245, 255, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            text-shadow:
+                0 0 15px #00f5ff,
+                0 0 30px #00f5ff,
+                0 0 50px #00f5ff;
+        }
+
+        /* 零按钮横跨两列 */
+        .btn-zero {
+            grid-column: span 2;
+            width: 100%;
+        }
+
+        /* 粒子效果装饰 */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #00f5ff;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: float 10s infinite;
+            box-shadow: 0 0 6px #00f5ff;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.5;
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-100px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* 角落装饰 */
+        .corner {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 2px solid #00f5ff;
+        }
+
+        .corner-tl {
+            top: -2px;
+            left: -2px;
+            border-right: none;
+            border-bottom: none;
+            box-shadow: -2px -2px 10px #00f5ff;
+        }
+
+        .corner-tr {
+            top: -2px;
+            right: -2px;
+            border-left: none;
+            border-bottom: none;
+            box-shadow: 2px -2px 10px #00f5ff;
+        }
+
+        .corner-bl {
+            bottom: -2px;
+            left: -2px;
+            border-right: none;
+            border-top: none;
+            box-shadow: -2px 2px 10px #00f5ff;
+        }
+
+        .corner-br {
+            bottom: -2px;
+            right: -2px;
+            border-left: none;
+            border-top: none;
+            box-shadow: 2px 2px 10px #00f5ff;
+        }
+
+        /* 响应式 */
+        @media (max-width: 480px) {
+            .calculator {
+                padding: 20px;
+                margin: 20px;
+            }
+
+            .btn {
+                width: 60px;
+                height: 60px;
+                font-size: 20px;
+            }
+
+            .display-text {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景动画 -->
+    <div class="bg-animation"></div>
+    <div class="grid-overlay"></div>
+    <div class="scanlines"></div>
+
+    <!-- 粒子效果 -->
+    <div class="particles" id="particles"></div>
+
+    <!-- 计算器 -->
+    <div class="calculator">
+        <!-- 角落装饰 -->
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+
+        <!-- 标题 -->
+        <div class="title">CYBER.CALC</div>
+
+        <!-- 显示屏 -->
+        <div class="display">
+            <div class="display-text" id="display">0</div>
+        </div>
+
+        <!-- 按钮 -->
+        <div class="buttons">
+            <button class="btn btn-clear" onclick="clearAll()">C</button>
+            <button class="btn btn-clear" onclick="backspace()">←</button>
+            <button class="btn btn-operator" onclick="appendOperator('/')">÷</button>
+            <button class="btn btn-operator" onclick="appendOperator('*')">×</button>
+
+            <button class="btn btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn btn-operator" onclick="appendOperator('-')">-</button>
+
+            <button class="btn btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn btn-operator" onclick="appendOperator('+')">+</button>
+
+            <button class="btn btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn btn-equal" onclick="calculate()">=</button>
+
+            <button class="btn btn-number btn-zero" onclick="appendNumber('0')">0</button>
+            <button class="btn btn-number" onclick="appendDecimal()">.</button>
+        </div>
+    </div>
+
+    <script>
+        let display = document.getElementById('display');
+        let currentValue = '0';
+        let shouldResetDisplay = false;
+
+        // 更新显示
+        function updateDisplay() {
+            display.textContent = currentValue;
+            display.classList.remove('error');
+        }
+
+        // 输入数字
+        function appendNumber(num) {
+            if (shouldResetDisplay) {
+                currentValue = '';
+                shouldResetDisplay = false;
+            }
+            if (currentValue === '0') {
+                currentValue = num;
+            } else {
+                currentValue += num;
+            }
+            updateDisplay();
+        }
+
+        // 输入运算符
+        function appendOperator(op) {
+            shouldResetDisplay = false;
+            const lastChar = currentValue[currentValue.length - 1];
+            if (['+', '-', '*', '/'].includes(lastChar)) {
+                currentValue = currentValue.slice(0, -1) + op;
+            } else {
+                currentValue += op;
+            }
+            updateDisplay();
+        }
+
+        // 输入小数点
+        function appendDecimal() {
+            if (shouldResetDisplay) {
+                currentValue = '0';
+                shouldResetDisplay = false;
+            }
+            // 获取最后一个数字
+            const parts = currentValue.split(/[\+\-\*\/]/);
+            const lastNumber = parts[parts.length - 1];
+            if (!lastNumber.includes('.')) {
+                currentValue += '.';
+            }
+            updateDisplay();
+        }
+
+        // 计算结果
+        function calculate() {
+            try {
+                // 安全检查，只允许数字和运算符
+                if (!/^[\d+\-*/.]+$/.test(currentValue)) {
+                    throw new Error('Invalid');
+                }
+                // 替换显示符号为实际运算符
+                let expression = currentValue;
+                const result = Function('"use strict"; return (' + expression + ')')();
+
+                // 处理除零等情况
+                if (!isFinite(result)) {
+                    throw new Error('Error');
+                }
+
+                // 格式化结果
+                currentValue = String(parseFloat(result.toFixed(10)));
+                shouldResetDisplay = true;
+                display.classList.remove('error');
+            } catch (e) {
+                currentValue = 'ERROR';
+                display.classList.add('error');
+                shouldResetDisplay = true;
+            }
+            updateDisplay();
+        }
+
+        // 清除
+        function clearAll() {
+            currentValue = '0';
+            shouldResetDisplay = false;
+            display.classList.remove('error');
+            updateDisplay();
+        }
+
+        // 退格
+        function backspace() {
+            if (currentValue.length > 1) {
+                currentValue = currentValue.slice(0, -1);
+            } else {
+                currentValue = '0';
+            }
+            updateDisplay();
+        }
+
+        // 键盘支持
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                appendNumber(e.key);
+            } else if (['+', '-', '*', '/'].includes(e.key)) {
+                appendOperator(e.key);
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') {
+                clearAll();
+            } else if (e.key === 'Backspace') {
+                backspace();
+            } else if (e.key === '.') {
+                appendDecimal();
+            }
+        });
+
+        // 创建粒子
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const colors = ['#00f5ff', '#ff00ff', '#b829dd'];
+
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 10 + 's';
+                particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.boxShadow = `0 0 6px ${particle.style.background}`;
+                container.appendChild(particle);
+            }
+        }
+
+        createParticles();
+    </script>
+</body>
+</html>
